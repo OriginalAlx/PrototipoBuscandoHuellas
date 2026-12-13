@@ -1,0 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Karla:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+body {
+  font-family: 'Karla', sans-serif;
+  margin: 0;
+  background: #100D0A;
+}
+
+.font-heading {
+  font-family: 'Fraunces', serif;
+}
