@@ -25,7 +25,7 @@ export type Route =
   | "profile"
   | "report-type"
   | { name: "create-report"; reportType: "lost" | "found" }
-  | { name: "found-matches"; draft: { name: string; description: string; photos: string[] } }
+  | { name: "found-matches"; draft: { name: string; description: string; photos: string[]; phone?: string } }
   | { name: "report-detail"; report: Report }
   | { name: "chat"; author: { initials: string; name: string } }
   | "edit-profile"
@@ -62,7 +62,8 @@ export type Report = {
   distance: string;
   position: "left" | "center" | "right";
   imageUrl: string;
-  author: { initials: string; name: string };
+  author: { initials: string; name: string; };
+  phone?: string;
 };
 
 type ChatMessage = {
@@ -243,9 +244,9 @@ function AuthScreen({ register, navigate, notify }: { register: boolean; navigat
 // --- DATA ---
 const baseReports: Report[] = [
   { name: "Luna", description: "Pequeña, color crema y muy cariñosa. Lleva collar verde.", status: "Perdida", color: "#DC2626", distance: "A 2.0 km de ti", position: "left", imageUrl: "https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&h=400&fit=crop", author: { initials: "MG", name: "María González" } },
-  { name: "Milo", description: "Gato gris atigrado visto cerca del parque central.", status: "Avistado", color: "#F59E0B", distance: "A 3.4 km de ti", position: "center", imageUrl: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&h=400&fit=crop", author: { initials: "JR", name: "Juan Ramírez" } },
+  { name: "Milo", description: "Gato gris atigrado visto cerca del parque central.", status: "Avistado", color: "#F59E0B", distance: "A 3.4 km de ti", position: "center", imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTyfFx4JSZpbXNyYLIfjvYKjVzK_RPQqvnG1FN-w_iCUA&s=10", author: { initials: "JR", name: "Juan Ramírez" } },
   { name: "Bruno", description: "Golden Retriever amigable, encontrado esta mañana cerca de la plaza.", status: "Encontrado", color: "#16A34A", distance: "A 5.1 km de ti", position: "right", imageUrl: "https://images.unsplash.com/photo-1552053831-71594a27632d?w=400&h=400&fit=crop", author: { initials: "CF", name: "Carlos Fernández" } },
-  { name: "Coco", description: "Caniche blanco, muy asustadizo. Tenía un moño rojo.", status: "Encontrado", color: "#16A34A", distance: "A 1.2 km de ti", position: "center", imageUrl: "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=400&h=400&fit=crop", author: { initials: "LB", name: "Lucía Benítez" } },
+  { name: "Coco", description: "Caniche blanco, muy asustadizo. Tenía un moño rojo.", status: "Encontrado", color: "#16A34A", distance: "A 1.2 km de ti", position: "center", imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTsSqq0TtYvAAwe_WAYK_HRHWmW5yDOYarsH4eSq65JgYmwNCYZp2Y3k8aG&s=10", author: { initials: "LB", name: "Lucía Benítez" } },
   { name: "Rocky", description: "Bulldog francés color fuego, muy juguetón. Se escapó del patio.", status: "Perdida", color: "#DC2626", distance: "A 4.5 km de ti", position: "left", imageUrl: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=400&h=400&fit=crop", author: { initials: "RA", name: "Roberto Acosta" } },
 ];
 
@@ -411,12 +412,12 @@ function CreateReport({ reportType, navigate, notify, onPublish }: { reportType:
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (reportType === "found") {
-      navigate({ name: "found-matches", draft: { name: petName || "Mascota sin nombre", description, photos } });
+      navigate({ name: "found-matches", draft: { name: petName || "Mascota sin nombre", description, photos, phone: phone.trim() || undefined } });
       return;
     }
     const newReport: Report = {
       name: petName || "Mascota sin nombre", description, status: "Perdida", color: "#DC2626", distance: "Recién publicado", position: "center",
-      imageUrl: photos[0] ?? "https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&h=400&fit=crop", author: { initials: "AP", name: "Alex Peralta" },
+      imageUrl: photos[0] ?? "https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&h=400&fit=crop", author: { initials: "AP", name: "Alex Peralta" }, phone: phone.trim() || undefined,
     };
     onPublish(newReport);
   };
@@ -540,8 +541,18 @@ function ReportDetail({ report, navigate, notify }: { report: Report; navigate: 
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[#40362D] bg-[#2B241D] p-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full border border-[#40362D] bg-[#1A1612] text-sm font-semibold text-[#B85C38]">{d.author.initials}</span>
-            <span className="flex flex-col"><span className="font-medium text-[#FAF6EF]">{d.author.name}</span><button type="button" onClick={() => navigate("profile")} className="text-left text-sm font-semibold text-[#B85C38] hover:underline">Ver perfil</button></span>
+            <span className="flex flex-1 flex-col"><span className="font-medium text-[#FAF6EF]">{d.author.name}</span><button type="button" onClick={() => navigate("profile")} className="text-left text-sm font-semibold text-[#B85C38] hover:underline">Ver perfil</button></span>
+            {d.phone && <a href={`tel:${d.phone}`} aria-label="Llamar" className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#B85C38]/15 text-[#B85C38] transition-colors hover:bg-[#B85C38]/25"><Icon name="phone" className="size-5" /></a>}
           </div>
+          {d.phone && (
+            <a href={`tel:${d.phone}`} className="flex items-center gap-3 rounded-xl border border-[#40362D] bg-[#2B241D] p-4 transition-colors hover:bg-[#372E25]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#16A34A]/15 text-[#16A34A]"><Icon name="phone" className="size-5" /></span>
+              <span className="flex flex-col">
+                <span className="text-xs text-[#A89F91]">Teléfono de contacto</span>
+                <span className="font-medium text-[#FAF6EF]">{d.phone}</span>
+              </span>
+            </a>
+          )}
           <p className="text-[15px] leading-7 text-[#FAF6EF]">{d.description}</p>
           <div className="rounded-xl border border-[#40362D] bg-[#2B241D] p-4">
             <div className="flex items-center gap-3">
@@ -814,6 +825,7 @@ const profileSeedReports: Report[] = [
     position: "left",
     imageUrl: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=400&h=400&fit=crop",
     author: { initials: "AP", name: "Alex Peralta" },
+    phone: "0986543483",
   },
   {
     name: "Coco",
@@ -824,6 +836,7 @@ const profileSeedReports: Report[] = [
     position: "center",
     imageUrl: "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=400&h=400&fit=crop",
     author: { initials: "AP", name: "Alex Peralta" },
+    phone: "0986543483",
   },
 ];
 
@@ -868,6 +881,7 @@ function Profile({ navigate, notify, lastPublishedReport }: { navigate: (r: Rout
                         <span className="rounded-md px-2 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: report.color }}>{report.status}</span>
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs text-[#A89F91]">{report.description}</p>
+                      {report.phone && <p className="mt-1 text-xs text-[#A89F91]">Tel: {report.phone}</p>}
                     </div>
                   </div>
                   <div className="mt-3 flex gap-2">
@@ -1108,27 +1122,19 @@ const foundMatches: FoundMatch[] = [
     description: "Perro salchicha macho, color marrón oscuro. Llevaba collar rojo y estaba asustado cerca de la terminal de ómnibus de Carapeguá.",
     imageUrl: "https://images.unsplash.com/photo-1612195583950-b8fd34c87093?w=800&h=800&fit=crop",
     distance: "0.8 km",
-    matchPercent: 65,
+    matchPercent: 90,
     author: { initials: "LR", name: "Lucía Ramírez" },
   },
   {
     id: 2,
-    name: "Canela",
-    description: "Perra de pelaje canela, orejas caídas y muy dócil. Se perdió en el barrio San Roque; responde a su nombre.",
+    name: "Chase",
+    description: "Border collie macho de tamaño mediano, atlético y muy ágil. Pelaje negro en el lomo y blanco en el pecho, patas y hocico.",
     imageUrl: "https://images.unsplash.com/photo-1552053831-71594a27632d?w=800&h=800&fit=crop",
     distance: "2.3 km",
-    matchPercent: 82,
+    matchPercent: 60,
     author: { initials: "DM", name: "Diego Martínez" },
   },
-  {
-    id: 3,
-    name: "Michi",
-    description: "Gato negro de ojos verdes, pequeño y tímido. Tiene una manchita blanca en el pecho y se escondía bajo los autos.",
-    imageUrl: "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=800&h=800&fit=crop",
-    distance: "3.7 km",
-    matchPercent: 43,
-    author: { initials: "SV", name: "Sofía Villalba" },
-  },
+
 ];
 
 function matchTier(percent: number) {
@@ -1180,7 +1186,7 @@ function FoundMatchesScreen({
   notify,
   onPublish,
 }: {
-  draft: { name: string; description: string; photos: string[] };
+  draft: { name: string; description: string; photos: string[]; phone?: string };
   navigate: (r: Route) => void;
   notify: (m: string) => void;
   onPublish: (report: Report) => void;
@@ -1200,6 +1206,7 @@ function FoundMatchesScreen({
       position: "center",
       imageUrl: draft.photos[0] ?? "https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&h=400&fit=crop",
       author: { initials: "AP", name: "Alex Peralta" },
+      phone: draft.phone,
     });
   };
 
