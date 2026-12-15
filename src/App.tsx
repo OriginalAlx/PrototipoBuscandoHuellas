@@ -1363,7 +1363,7 @@ export default function App() {
   if (isMobilePreview) {
     return (
       <MobilePreviewContext.Provider value={true}>
-        <div className="relative h-[852px] w-[393px] overflow-hidden bg-[#1A1612]">
+        <div className="relative h-screen max-h-[852px] w-[393px] overflow-hidden bg-[#1A1612]">
           {screen}
           {toast && (<div className="pointer-events-none fixed inset-0 z-[100] w-[393px]"><Toast message={toast} /></div>)}
         </div>

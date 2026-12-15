@@ -10,7 +10,7 @@ body {
 html.mobile-preview,
 html.mobile-preview body {
   width: 393px;
-  height: 852px;
+  height: 100vh;
   margin: 0;
   overflow: hidden;
   background: #1A1612;
@@ -18,7 +18,7 @@ html.mobile-preview body {
 
 html.mobile-preview #root {
   width: 393px;
-  height: 852px;
+  height: 100vh;
 }
 
 .font-heading {
