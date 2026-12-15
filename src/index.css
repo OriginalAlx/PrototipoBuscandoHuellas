@@ -7,6 +7,20 @@ body {
   background: #100D0A;
 }
 
+html.mobile-preview,
+html.mobile-preview body {
+  width: 393px;
+  height: 852px;
+  margin: 0;
+  overflow: hidden;
+  background: #1A1612;
+}
+
+html.mobile-preview #root {
+  width: 393px;
+  height: 852px;
+}
+
 .font-heading {
   font-family: 'Fraunces', serif;
 }

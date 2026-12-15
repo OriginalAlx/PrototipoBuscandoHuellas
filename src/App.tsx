@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import petsIllustration from "./assets/buscando-huellas-pets.png";
+import { isMobilePreview, parseMobileRoute, routeToMobilePath } from "./mobilePreview";
 
 // --- TYPES ---
 type SimulationStage =
@@ -14,7 +15,7 @@ type SimulationStage =
   | "awaiting-home"
   | "resolved";
 
-type Route =
+export type Route =
   | "login"
   | "register"
   | "home"
@@ -53,7 +54,7 @@ type IconName =
   | "search" | "locationPlus" | "checkCircle" | "image" | "homeFilled"
   | "sun" | "moon" | "device" | "globe";
 
-type Report = {
+export type Report = {
   name: string;
   description: string;
   status: string;
@@ -139,7 +140,17 @@ const navItems: { label: string; route: MainRoute; icon: IconName }[] = [
   { label: "Perfil", route: "profile", icon: "profile" },
 ];
 
+const MobilePreviewContext = createContext(false);
+
 function Frame({ children }: { children: React.ReactNode }) {
+  const mobilePreview = useContext(MobilePreviewContext);
+  if (mobilePreview) {
+    return (
+      <section className="relative flex h-full w-full flex-col overflow-hidden bg-[#1A1612]">
+        {children}
+      </section>
+    );
+  }
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#100D0A]">
       <section className="relative flex min-h-[800px] w-full max-w-[360px] flex-col overflow-hidden bg-[#1A1612] shadow-2xl shadow-black/30 sm:my-6 sm:min-h-0 sm:rounded-[28px]">
@@ -1281,12 +1292,20 @@ function FoundMatchesScreen({
 
 // --- APP ---
 export default function App() {
-  const [route, setRoute] = useState<Route>("home");
+  const [route, setRoute] = useState<Route>(() => (isMobilePreview ? parseMobileRoute(baseReports) : "home"));
   const [toast, setToast] = useState("");
   const [lastPublishedReport, setLastPublishedReport] = useState<Report | null>(null);
   const [simulation, setSimulation] = useState<Simulation>({ active: false, stage: "idle", report: null, chatPartner: null });
 
-  const navigate = (next: Route) => { setRoute(next); setToast(""); if (typeof next === "string") window.location.hash = next; };
+  const navigate = (next: Route) => {
+    setRoute(next);
+    setToast("");
+    if (isMobilePreview) {
+      window.history.replaceState(null, "", routeToMobilePath(next, baseReports));
+    } else if (typeof next === "string") {
+      window.location.hash = next;
+    }
+  };
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2400); };
 
   const handlePublish = (report: Report) => {
@@ -1339,6 +1358,17 @@ export default function App() {
   else if (route === "notifications") screen = <NotificationsScreen navigate={navigate} notify={notify} />;
   else if (route === "settings") screen = <SettingsScreen navigate={navigate} notify={notify} />;
   else screen = <Home navigate={navigate} myReport={lastPublishedReport} />;
+
+  if (isMobilePreview) {
+    return (
+      <MobilePreviewContext.Provider value={true}>
+        <div className="relative h-[852px] w-[393px] overflow-hidden bg-[#1A1612]">
+          {screen}
+          {toast && (<div className="pointer-events-none fixed inset-0 z-[100] w-[393px]"><Toast message={toast} /></div>)}
+        </div>
+      </MobilePreviewContext.Provider>
+    );
+  }
 
   return (
     <div className="relative">
