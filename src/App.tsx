@@ -26,11 +26,12 @@ export type Route =
   | "report-type"
   | { name: "create-report"; reportType: "lost" | "found" }
   | { name: "found-matches"; draft: { name: string; description: string; photos: string[]; phone?: string } }
-  | { name: "report-detail"; report: Report }
+  | { name: "report-detail"; report: Report; from?: "moderation" }
   | { name: "chat"; author: { initials: string; name: string } }
   | "edit-profile"
   | "notifications"
-  | "settings";
+  | "settings"
+  | "moderation";
 
 type MainRoute = Exclude<
   Route,
@@ -44,6 +45,7 @@ type MainRoute = Exclude<
   | "edit-profile"
   | "notifications"
   | "settings"
+  | "moderation"
 >;
 
 type IconName =
@@ -52,7 +54,8 @@ type IconName =
   | "eye" | "close" | "check" | "camera" | "back" | "dog" | "plus" | "phone"
   | "share" | "flag" | "expand" | "send" | "navigate" | "minus" | "paperclip"
   | "search" | "locationPlus" | "checkCircle" | "image" | "homeFilled"
-  | "sun" | "moon" | "device" | "globe";
+  | "sun" | "moon" | "device" | "globe"
+  | "pencil" | "trash" | "refresh";
 
 export type Report = {
   name: string;
@@ -123,6 +126,9 @@ function Icon({ name, className = "size-5" }: { name: IconName; className?: stri
     moon: <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z" />,
     device: (<><rect x="6" y="2.5" width="12" height="19" rx="3" /><path d="M11 18.5h2" /></>),
     globe: (<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" /></>),
+    pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />,
+    trash: <path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13M10 11v5M14 11v5" />,
+    refresh: <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />,
   };
   const filled = name === "paw";
   return (
@@ -207,8 +213,14 @@ const inputClass = "h-14 w-full rounded-xl border border-[#4B4035] bg-[#2B241D] 
 // --- AUTH ---
 function AuthScreen({ register, navigate, notify }: { register: boolean; navigate: (r: Route) => void; notify: (m: string) => void }) {
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!register && email.trim().toLowerCase() === "moderador@demo.com") {
+      notify("Sesión iniciada");
+      navigate("moderation");
+      return;
+    }
     notify(register ? "Cuenta creada correctamente" : "Sesión iniciada");
     navigate("home");
   };
@@ -227,7 +239,7 @@ function AuthScreen({ register, navigate, notify }: { register: boolean; navigat
         </header>
         <form onSubmit={submit} className="mt-7 flex flex-col gap-3.5">
           {register && <input className={inputClass} name="name" placeholder="Nombre completo" autoComplete="name" required />}
-          <input className={inputClass} type="email" name="email" placeholder="Correo electrónico" autoComplete="email" required />
+          <input className={inputClass} type="email" name="email" placeholder="Correo electrónico" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="relative">
             <input className={`${inputClass} pr-12`} type={showPassword ? "text" : "password"} name="password" placeholder="Contraseña" minLength={6} required />
             <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} className="absolute right-2 top-2 grid size-10 place-items-center rounded-lg text-[#A89F91] hover:text-white"><Icon name="eye" /></button>
@@ -507,7 +519,7 @@ function CreateReport({ reportType, navigate, notify, onPublish }: { reportType:
 }
 
 // --- REPORT DETAIL ---
-function ReportDetail({ report, navigate, notify }: { report: Report; navigate: (r: Route) => void; notify: (m: string) => void }) {
+function ReportDetail({ report, navigate, notify, onReport, backTo = "home" }: { report: Report; navigate: (r: Route) => void; notify: (m: string) => void; onReport: (report: Report, reason: string) => void; backTo?: Route }) {
   const [comment, setComment] = useState("");
   const [reportReason, setReportReason] = useState<string | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -518,7 +530,7 @@ function ReportDetail({ report, navigate, notify }: { report: Report; navigate: 
   return (
     <Frame>
       <header className="relative flex h-[64px] shrink-0 items-center justify-between border-b border-[#2F2821] px-4">
-        <button type="button" onClick={() => navigate("home")} aria-label="Volver" className="grid size-10 place-items-center rounded-full text-[#FAF6EF] transition-colors hover:bg-[#2B241D]"><Icon name="back" className="size-6" /></button>
+        <button type="button" onClick={() => navigate(backTo)} aria-label="Volver" className="grid size-10 place-items-center rounded-full text-[#FAF6EF] transition-colors hover:bg-[#2B241D]"><Icon name="back" className="size-6" /></button>
         <h1 className="font-heading text-lg font-semibold text-[#FAF6EF]">Detalle del reporte</h1>
         <div className="flex gap-1">
           <button type="button" onClick={() => notify("Compartiendo reporte...")} aria-label="Compartir" className="grid size-10 place-items-center rounded-full text-[#FAF6EF] transition-colors hover:bg-[#2B241D]"><Icon name="share" /></button>
@@ -594,7 +606,7 @@ function ReportDetail({ report, navigate, notify }: { report: Report; navigate: 
             <div className="mt-5 flex flex-col gap-3">
               {reportOptions.map((option) => (<label key={option} className="flex cursor-pointer items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[#1A1612]"><input type="radio" name="report-reason" value={option} checked={reportReason === option} onChange={() => setReportReason(option)} className="size-5 accent-[#B85C38]" /><span className="text-[15px] text-[#FAF6EF]">{option}</span></label>))}
             </div>
-            <button type="button" disabled={!reportReason} onClick={() => { setShowReportModal(false); setReportReason(null); notify("Reporte enviado a moderación"); }} className={`mt-5 h-12 w-full rounded-xl font-semibold transition-colors ${reportReason ? "bg-[#B85C38] text-[#1A1612] hover:bg-[#C96944]" : "cursor-not-allowed bg-[#40362D] text-[#A89F91]"}`}>Enviar reporte</button>
+            <button type="button" disabled={!reportReason} onClick={() => { if (reportReason) { onReport(report, reportReason); } setShowReportModal(false); setReportReason(null); notify("Reporte enviado a moderación"); }} className={`mt-5 h-12 w-full rounded-xl font-semibold transition-colors ${reportReason ? "bg-[#B85C38] text-[#1A1612] hover:bg-[#C96944]" : "cursor-not-allowed bg-[#40362D] text-[#A89F91]"}`}>Enviar reporte</button>
           </div>
         </div>
       )}
@@ -1104,6 +1116,216 @@ function SettingsScreen({ navigate, notify }: { navigate: (r: Route) => void; no
   );
 }
 
+// --- MODERATION ---
+type Complaint = { report: Report; reason: string; reportedBy: string; reportedAt: string };
+
+const moderationSeedReports: Report[] = [
+  {
+    name: "Zuko",
+    description: "Poodle mediano color beige, collar azul. Se perdió cerca de la plaza principal.",
+    status: "Perdida",
+    color: "#DC2626",
+    distance: "A 1.8 km de ti",
+    position: "left",
+    imageUrl: "https://images.unsplash.com/photo-1616149446223-b1b3a5a0f4f8?w=400&h=400&fit=crop",
+    author: { initials: "MG", name: "María González" },
+    phone: "0981122334",
+  },
+  {
+    name: "Fideo",
+    description: "Perro salchicha marrón, muy cariñoso. Ya volvió a casa con su familia.",
+    status: "Resuelta",
+    color: "#2563EB",
+    distance: "A 0.8 km de ti",
+    position: "center",
+    imageUrl: "https://images.unsplash.com/photo-1612195583950-b8fd34c87093?w=400&h=400&fit=crop",
+    author: { initials: "LR", name: "Lucía Rojas" },
+    phone: "0971445566",
+  },
+  {
+    name: "Chase",
+    description: "Border collie blanco y negro, muy activo. Se escapó durante una tormenta.",
+    status: "Perdida",
+    color: "#DC2626",
+    distance: "A 3.2 km de ti",
+    position: "right",
+    imageUrl: "https://images.unsplash.com/photo-1503256207526-0d5d80fa2f47?w=400&h=400&fit=crop",
+    author: { initials: "JP", name: "José Pereira" },
+    phone: "0991778899",
+  },
+  {
+    name: "Chocolate",
+    description: "Pug beige con arnés negro. Se perdió por el barrio San Roque.",
+    status: "Perdida",
+    color: "#DC2626",
+    distance: "A 2.1 km de ti",
+    position: "left",
+    imageUrl: "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=400&h=400&fit=crop",
+    author: { initials: "SV", name: "Sofía Vera" },
+    phone: "0985332211",
+  },
+  {
+    name: "Salem",
+    description: "Gato negro de ojos verdes, muy tímido. No tiene collar.",
+    status: "Perdida",
+    color: "#DC2626",
+    distance: "A 1.1 km de ti",
+    position: "center",
+    imageUrl: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&h=400&fit=crop",
+    author: { initials: "AC", name: "Ana Cardozo" },
+    phone: "0976554433",
+  },
+];
+
+function ModerationScreen({
+  navigate,
+  notify,
+  reports,
+  complaints,
+  onDelete,
+  onDismissComplaint,
+}: {
+  navigate: (r: Route) => void;
+  notify: (m: string) => void;
+  reports: Report[];
+  complaints: Complaint[];
+  onDelete: (report: Report) => void;
+  onDismissComplaint: (report: Report) => void;
+}) {
+  const [tab, setTab] = useState<"all" | "flagged">("all");
+  const [filter, setFilter] = useState<"all" | "Perdida" | "Avistada" | "Encontrado" | "Resuelta">("all");
+  const [pendingDelete, setPendingDelete] = useState<Report | null>(null);
+
+  const isFlagged = (report: Report) => complaints.some((c) => c.report === report);
+  const activeCount = reports.filter((r) => r.status !== "Resuelta" && !isFlagged(r)).length;
+  const flaggedCount = reports.filter((r) => isFlagged(r)).length;
+  const resolvedCount = reports.filter((r) => r.status === "Resuelta").length;
+  const filtered = reports.filter((r) => (filter === "all" ? true : r.status === filter));
+
+  return (
+    <Frame>
+      <header className="relative flex h-[64px] shrink-0 items-center justify-center border-b border-[#2F2821] px-6">
+        <div className="w-10" />
+        <h1 className="flex-1 text-center font-heading text-2xl font-semibold text-[#FAF6EF]">Moderación</h1>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => notify("Datos actualizados")} aria-label="Actualizar" className="grid size-10 place-items-center rounded-full text-[#FAF6EF] transition-colors hover:bg-[#2B241D]"><Icon name="refresh" className="size-5" /></button>
+          <button type="button" onClick={() => navigate("login")} aria-label="Salir" className="grid size-10 place-items-center rounded-full text-[#A89F91] transition-colors hover:bg-[#2B241D] hover:text-[#FAF6EF]"><Icon name="logout" /></button>
+        </div>
+      </header>
+
+      <div className="flex border-b border-[#40362D] px-4">
+        <button type="button" onClick={() => setTab("all")} className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors ${tab === "all" ? "border-[#B85C38] text-[#FAF6EF]" : "border-transparent text-[#A89F91]"}`}>Todos los reportes</button>
+        <button type="button" onClick={() => setTab("flagged")} className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors ${tab === "flagged" ? "border-[#B85C38] text-[#FAF6EF]" : "border-transparent text-[#A89F91]"}`}>
+          Reportados por comunidad
+          {complaints.length > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold text-white">{complaints.length}</span>}
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-4 pb-6 pt-4">
+        {tab === "all" ? (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {[{ label: "Activos", value: activeCount, color: "#16A34A" }, { label: "Denunciados", value: flaggedCount, color: "#DC2626" }, { label: "Resueltos", value: resolvedCount, color: "#2563EB" }].map((stat) => (
+                <div key={stat.label} className="rounded-xl border border-[#40362D] bg-[#2B241D] p-3 text-center">
+                  <p className="font-heading text-2xl font-semibold" style={{ color: stat.color }}>{stat.value}</p>
+                  <p className="mt-1 text-[11px] text-[#A89F91]">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+              {(["all", "Perdida", "Avistada", "Encontrado", "Resuelta"] as const).map((value) => {
+                const label = value === "all" ? "Todos" : value === "Perdida" ? "Perdidas" : value === "Avistada" ? "Avistadas" : value === "Encontrado" ? "Encontradas" : "Resueltas";
+                const active = filter === value;
+                return <button key={value} type="button" onClick={() => setFilter(value)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${active ? "bg-[#B85C38] text-white" : "border border-[#40362D] bg-[#2B241D] text-[#A89F91] hover:bg-[#372E25]"}`}>{label}</button>;
+              })}
+            </div>
+
+            <div className="mt-5">
+              <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#B85C38]">Cola de revisión</p>
+              <div className="mt-1 flex items-center justify-between">
+                <h2 className="font-heading text-xl font-semibold text-[#FAF6EF]">Reportes recientes</h2>
+                <span className="grid min-w-6 place-items-center rounded-full bg-[#B85C38]/15 px-2 py-0.5 text-xs font-semibold text-[#B85C38]">{filtered.length}</span>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-col gap-3">
+              {filtered.map((report, index) => (
+                <div key={report.name + index} className="flex gap-3 rounded-xl border border-[#40362D] bg-[#2B241D] p-3">
+                  <img src={report.imageUrl} alt={report.name} className="size-20 shrink-0 rounded-lg object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-heading text-lg font-semibold text-[#FAF6EF]">{report.name}</h3>
+                      <span className="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: `${report.color}22`, color: report.color }}>{report.status}</span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#A89F91]">{report.description}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-2">
+                    <button type="button" onClick={() => notify("Función en desarrollo")} aria-label="Editar" className="grid size-9 place-items-center rounded-lg bg-[#B85C38]/15 text-[#B85C38] transition-colors hover:bg-[#B85C38]/25"><Icon name="pencil" className="size-4" /></button>
+                    <button type="button" onClick={() => setPendingDelete(report)} aria-label="Eliminar" className="grid size-9 place-items-center rounded-lg bg-[#DC2626]/15 text-[#DC2626] transition-colors hover:bg-[#DC2626]/25"><Icon name="trash" className="size-4" /></button>
+                  </div>
+                </div>
+              ))}
+              {filtered.length === 0 && <p className="py-8 text-center text-sm text-[#A89F91]">No hay reportes para este filtro.</p>}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="rounded-xl border border-[#40362D] bg-[#2B241D] p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#DC2626]/15 text-[#DC2626]"><Icon name="flag" /></span>
+                <div>
+                  <h2 className="font-heading text-lg font-semibold text-[#FAF6EF]">Publicaciones denunciadas por la comunidad</h2>
+                  <p className="mt-1 text-sm text-[#A89F91]">Revisa y toma acción sobre los reportes recibidos.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3">
+              {complaints.map((complaint, index) => (
+                <div key={complaint.report.name + index} className="rounded-xl border border-[#40362D] bg-[#2B241D] p-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#DC2626]/15 px-2 py-1 text-[10px] font-bold text-[#DC2626]"><Icon name="flag" className="size-3" />Reportado</span>
+                  <div className="mt-3 flex gap-3">
+                    <img src={complaint.report.imageUrl} alt={complaint.report.name} className="size-20 shrink-0 rounded-lg object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-heading text-lg font-semibold text-[#FAF6EF]">{complaint.report.name}</h3>
+                        <span className="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: `${complaint.report.color}22`, color: complaint.report.color }}>{complaint.report.status}</span>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#A89F91]">{complaint.report.description}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 rounded-lg border border-[#40362D] bg-[#1A1612] p-3">
+                    <p className="text-xs text-[#A89F91]"><span className="font-semibold text-[#FAF6EF]">Motivo del reporte:</span> {complaint.reason}</p>
+                    <p className="mt-1 text-[11px] text-[#756D62]">Reportado hace un momento por {complaint.reportedBy}</p>
+                  </div>
+                  <div className="mt-3 grid grid-cols-4 gap-2">
+                    <button type="button" onClick={() => navigate({ name: "report-detail", report: complaint.report, from: "moderation" })} className="flex h-9 items-center justify-center gap-1 rounded-lg bg-[#FAF6EF]/10 text-xs font-semibold text-[#FAF6EF] hover:bg-[#FAF6EF]/15"><Icon name="eye" className="size-4" />Ver</button>
+                    <button type="button" onClick={() => notify("Función en desarrollo")} className="flex h-9 items-center justify-center gap-1 rounded-lg bg-[#B85C38]/15 text-xs font-semibold text-[#B85C38] hover:bg-[#B85C38]/25"><Icon name="pencil" className="size-4" />Editar</button>
+                    <button type="button" onClick={() => setPendingDelete(complaint.report)} className="flex h-9 items-center justify-center gap-1 rounded-lg bg-[#DC2626]/15 text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/25"><Icon name="trash" className="size-4" />Eliminar</button>
+                    <button type="button" onClick={() => { onDismissComplaint(complaint.report); notify("Denuncia desestimada"); }} className="flex h-9 items-center justify-center gap-1 rounded-lg bg-[#16A34A]/15 text-xs font-semibold text-[#16A34A] hover:bg-[#16A34A]/25"><Icon name="check" className="size-4" />Desestimar</button>
+                  </div>
+                </div>
+              ))}
+              {complaints.length === 0 && <p className="py-8 text-center text-sm text-[#A89F91]">No hay denuncias pendientes.</p>}
+            </div>
+          </>
+        )}
+      </div>
+
+      {pendingDelete && (
+        <Modal title="Eliminar reporte" close={() => setPendingDelete(null)}>
+          <p className="mt-4 text-sm text-[#A89F91]">¿Seguro que quieres eliminar el reporte de <span className="font-semibold text-[#FAF6EF]">{pendingDelete.name}</span>? Esta acción no se puede deshacer.</p>
+          <div className="mt-5 flex gap-2">
+            <button type="button" onClick={() => setPendingDelete(null)} className="flex h-11 flex-1 items-center justify-center rounded-xl border border-[#4B4035] font-semibold text-[#FAF6EF] transition-colors hover:bg-[#372E25]">Cancelar</button>
+            <button type="button" onClick={() => { onDelete(pendingDelete); setPendingDelete(null); notify("Reporte eliminado"); }} className="flex h-11 flex-1 items-center justify-center rounded-xl bg-[#DC2626] font-semibold text-white transition-colors hover:bg-[#B91C1C]">Sí, eliminar</button>
+          </div>
+        </Modal>
+      )}
+    </Frame>
+  );
+}
+
 // --- FOUND MATCHES (flujo "Encontré una mascota") ---
 type FoundMatch = {
   id: number;
@@ -1304,6 +1526,8 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [lastPublishedReport, setLastPublishedReport] = useState<Report | null>(null);
   const [simulation, setSimulation] = useState<Simulation>({ active: false, stage: "idle", report: null, chatPartner: null });
+  const [moderationReports, setModerationReports] = useState<Report[]>(() => [...moderationSeedReports, ...baseReports]);
+  const [complaints, setComplaints] = useState<Complaint[]>(() => moderationSeedReports[4] ? [{ report: moderationSeedReports[4], reason: "Es spam o está duplicado", reportedBy: "usuario", reportedAt: "hace un momento" }] : []);
 
   const navigate = (next: Route) => {
     setRoute(next);
@@ -1315,6 +1539,16 @@ export default function App() {
     }
   };
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2400); };
+  const handleReport = (report: Report, reason: string) => {
+    setComplaints((prev) => (prev.some((c) => c.report.name === report.name && c.reason === reason) ? prev : [{ report, reason, reportedBy: "usuario", reportedAt: "hace un momento" }, ...prev]));
+  };
+  const handleModerationDelete = (report: Report) => {
+    setModerationReports((prev) => prev.filter((r) => r !== report));
+    setComplaints((prev) => prev.filter((c) => c.report !== report));
+  };
+  const handleDismissComplaint = (report: Report) => {
+    setComplaints((prev) => prev.filter((c) => c.report !== report));
+  };
 
   const handlePublish = (report: Report) => {
     setLastPublishedReport(report);
@@ -1357,7 +1591,7 @@ export default function App() {
   else if (route === "report-type") screen = <ReportTypeSelection navigate={navigate} />;
   else if (typeof route === "object" && route.name === "create-report") screen = <CreateReport reportType={route.reportType} navigate={navigate} notify={notify} onPublish={handlePublish} />;
   else if (typeof route === "object" && route.name === "found-matches") screen = <FoundMatchesScreen draft={route.draft} navigate={navigate} notify={notify} onPublish={handlePublish} />;
-  else if (typeof route === "object" && route.name === "report-detail") screen = <ReportDetail report={route.report} navigate={navigate} notify={notify} />;
+  else if (typeof route === "object" && route.name === "report-detail") screen = <ReportDetail report={route.report} navigate={navigate} notify={notify} onReport={handleReport} backTo={route.from === "moderation" ? "moderation" : "home"} />;
   else if (typeof route === "object" && route.name === "chat") screen = <ChatScreen author={route.author} navigate={navigate} notify={notify} simulation={simulation} setSimulation={setSimulation} onSimulationAction={handleSimulationAction} />;
   else if (route === "alerts") screen = <Alerts navigate={navigate} notify={notify} simulation={simulation} />;
   else if (route === "messages") screen = <Messages navigate={navigate} simulation={simulation} />;
@@ -1365,6 +1599,7 @@ export default function App() {
   else if (route === "edit-profile") screen = <EditProfileScreen navigate={navigate} notify={notify} />;
   else if (route === "notifications") screen = <NotificationsScreen navigate={navigate} notify={notify} />;
   else if (route === "settings") screen = <SettingsScreen navigate={navigate} notify={notify} />;
+  else if (route === "moderation") screen = <ModerationScreen navigate={navigate} notify={notify} reports={moderationReports} complaints={complaints} onDelete={handleModerationDelete} onDismissComplaint={handleDismissComplaint} />;
   else screen = <Home navigate={navigate} myReport={lastPublishedReport} />;
 
   if (isMobilePreview) {

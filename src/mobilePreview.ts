@@ -47,6 +47,8 @@ export function parseMobileRoute(reports: Report[]): Route {
       return "notifications";
     case "settings":
       return "settings";
+    case "moderation":
+      return "moderation";
     case "create-report":
       return { name: "create-report", reportType: segments[1] === "found" ? "found" : "lost" };
     case "found-matches":
