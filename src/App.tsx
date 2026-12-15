@@ -161,6 +161,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 }
 
 function BottomNav({ active, navigate, unreadMessages }: { active: MainRoute; navigate: (route: Route) => void; unreadMessages?: number }) {
+  if (useContext(MobilePreviewContext)) return null;
   return (
     <nav aria-label="Navegación principal" className="absolute inset-x-0 bottom-0 z-20 flex h-[76px] items-stretch border-t border-[#40362D] bg-[#2B241D]/95 px-2 backdrop-blur-md">
       {navItems.map((item) => (
