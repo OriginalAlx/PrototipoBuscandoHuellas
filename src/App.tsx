@@ -153,7 +153,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   }
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#100D0A]">
-      <section className="relative flex min-h-[800px] w-full max-w-[360px] flex-col overflow-hidden bg-[#1A1612] shadow-2xl shadow-black/30 sm:my-6 sm:min-h-0 sm:rounded-[28px]">
+      <section className="relative flex min-h-[800px] w-full max-w-[360px] flex-col overflow-hidden bg-[#1A1612] shadow-2xl shadow-black/30 sm:my-6 sm:h-[852px] sm:min-h-0 sm:rounded-[28px]">
         {children}
       </section>
     </main>
